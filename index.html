@@ -137,6 +137,36 @@
   .audio-mini.sm { margin-left: 0; }
   .word-ru.hidden-word #q-word { letter-spacing: 4px; color: var(--muted); }
   .option-btn .ru { font-weight: 700; font-size: 1.15em; }
+
+  /* ===== 1.1 / 1.2: первая и последняя буква ===== */
+  .tabs { flex-wrap: wrap; }
+  .tab-btn { min-width: 130px; }
+  .tab-btn.sub { flex: 0.8; }
+  .pos-reveal { margin-top: 12px; min-height: 44px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.6rem; font-weight: 700; color: var(--lilac-deep); }
+  .pos-reveal .tr { font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+  .pos-reveal .hl-sun  { color: #e08a00; background: #fff3c4; border-radius: 6px; padding: 0 3px; }
+  .pos-reveal .hl-moon { color: #3e4c8a; background: #e3e7fa; border-radius: 6px; padding: 0 3px; }
+  .sky-ball { flex: none; width: 76px; height: 76px; border-radius: 50%; position: relative; cursor: grab; user-select: none; touch-action: none; transition: transform 0.15s; z-index: 5; }
+  .sky-ball.dragging { cursor: grabbing; transition: none; z-index: 100; }
+  .sky-ball.selected { transform: scale(1.1); }
+  /* солнышко */
+  .sun-ball { background: radial-gradient(circle at 38% 35%, #fff6b0 0%, #ffd23f 45%, #f5a300 100%); box-shadow: 0 0 18px 4px rgba(255,200,40,0.55); }
+  .sun-ball::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; z-index: -1;
+    background: repeating-conic-gradient(#ffc52e 0deg 10deg, transparent 10deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 36px, #000 37px); mask: radial-gradient(circle, transparent 36px, #000 37px); }
+  .sun-ball .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+  .sun-ball.selected { box-shadow: 0 0 0 5px var(--coral), 0 0 22px 6px rgba(255,200,40,0.6); }
+  /* луна */
+  .moon-ball { background: radial-gradient(circle at 35% 30%, #4a5794, #26305e); box-shadow: 0 0 16px 3px rgba(80,95,170,0.35); overflow: hidden; }
+  .moon-ball .crescent { position: absolute; width: 50px; height: 50px; left: 13px; top: 13px; border-radius: 50%; box-shadow: inset 13px -5px 0 0 #f7e27c; transform: rotate(-12deg); }
+  .moon-ball .star { position: absolute; color: #fff7c2; font-size: 0.7rem; }
+  .moon-ball.selected { box-shadow: 0 0 0 5px var(--coral), 0 0 18px 4px rgba(80,95,170,0.45); }
+  .drop-cell { position: relative; }
+  .drop-cell .cell-icon { position: absolute; top: -10px; right: -8px; font-size: 1.5rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.15)); }
+  .sky-ball.parked { visibility: hidden; }
+  .pos-wait { font-size: 1rem; font-weight: 400; color: var(--muted); letter-spacing: 4px; }
+  .drop-cell.target-ok-sun  { border-style: solid; border-color: #f5b301; background: #fff3c4; color: #b07000; }
+  .drop-cell.target-ok-moon { border-style: solid; border-color: #6574b8; background: #e3e7fa; color: #3e4c8a; }
 </style>
 </head>
 <body>
@@ -154,8 +184,10 @@
 
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab(1)" data-ui="tab1"></button>
-  <button class="tab-btn" onclick="switchTab(2)" data-ui="tab2"></button>
-  <button class="tab-btn" onclick="switchTab(3)" data-ui="tab3"></button>
+  <button class="tab-btn sub" onclick="switchTab(2)" data-ui="tab11"></button>
+  <button class="tab-btn sub" onclick="switchTab(3)" data-ui="tab12"></button>
+  <button class="tab-btn" onclick="switchTab(4)" data-ui="tab2"></button>
+  <button class="tab-btn" onclick="switchTab(5)" data-ui="tab3"></button>
 </div>
 
 <main>
@@ -179,6 +211,42 @@
       <div class="drag-instruction" data-ui="dragHelp"></div>
     </div>
     <div class="alpha-grid" id="alpha-grid"></div>
+  </section>
+
+  <!-- ===== 1.1. Слово → первая буква ===== -->
+  <section class="panel" id="panel-first">
+    <div class="controls-row">
+      <div class="drag-instruction" style="max-width:none" data-ui="firstHelp"></div>
+      <div class="score-badge" id="first-score">☀️ 0 / 0</div>
+    </div>
+    <div class="sound-stage">
+      <button class="play-big-btn" onclick="posGames.first.play()">🔊 <span data-ui="listenWord"></span></button>
+      <div class="pos-reveal" id="first-reveal"></div>
+      <button class="next-btn" id="first-next" onclick="posGames.first.next(true)" data-ui="next"></button>
+    </div>
+    <div class="ball-dock">
+      <div class="sky-ball sun-ball" id="first-ball"><span class="face">😊</span></div>
+      <div class="drag-instruction" data-ui="firstDrag"></div>
+    </div>
+    <div class="alpha-grid" id="first-grid"></div>
+  </section>
+
+  <!-- ===== 1.2. Слово → последняя буква ===== -->
+  <section class="panel" id="panel-last">
+    <div class="controls-row">
+      <div class="drag-instruction" style="max-width:none" data-ui="lastHelp"></div>
+      <div class="score-badge" id="last-score">🌙 0 / 0</div>
+    </div>
+    <div class="sound-stage">
+      <button class="play-big-btn" onclick="posGames.last.play()">🔊 <span data-ui="listenWord"></span></button>
+      <div class="pos-reveal" id="last-reveal"></div>
+      <button class="next-btn" id="last-next" onclick="posGames.last.next(true)" data-ui="next"></button>
+    </div>
+    <div class="ball-dock">
+      <div class="sky-ball moon-ball" id="last-ball"><span class="crescent"></span><span class="star" style="right:12px;top:14px">✦</span><span class="star" style="right:20px;bottom:14px;font-size:0.5rem">✦</span></div>
+      <div class="drag-instruction" data-ui="lastDrag"></div>
+    </div>
+    <div class="alpha-grid" id="last-grid"></div>
   </section>
 
   <!-- ===== 2. Азбука в словах ===== -->
@@ -232,6 +300,13 @@ const WORD_SEG = {"aeroport": [0.0, 1.755], "mama": [2.055, 3.089], "brat": [3.3
 const UI = {
   title:     { ru: "🇷🇺 Алфавит в словах", zh: "俄語字母與單字（簡易版）", ja: "単語で覚えるロシア語アルファベット", vi: "Bảng chữ cái qua từ vựng", en: "The Alphabet in Words" },
   tab1:      { ru: "🔤 1. Звук → буква", zh: "字母聽音配對", ja: "音 → 文字", vi: "Âm → chữ cái", en: "Sound → letter" },
+  tab11:     { ru: "☀️ 1.1. Первая буква", zh: "聽單字找第一個字母", ja: "最初の文字", vi: "Chữ cái đầu tiên", en: "First letter" },
+  tab12:     { ru: "🌙 1.2. Последняя буква", zh: "聽單字找最後一個字母", ja: "最後の文字", vi: "Chữ cái cuối cùng", en: "Last letter" },
+  listenWord:{ ru: "Слушать слово", zh: "聽單字", ja: "単語を聞く", vi: "Nghe từ", en: "Listen to the word" },
+  firstHelp: { ru: "Послушайте слово. Какая буква в нём ПЕРВАЯ?", zh: "聽單字，找出它的第一個字母。", ja: "単語を聞いて、最初の文字を見つけよう。", vi: "Nghe từ và tìm chữ cái ĐẦU TIÊN.", en: "Listen to the word. Which letter comes FIRST?" },
+  lastHelp:  { ru: "Послушайте слово. Какая буква в нём ПОСЛЕДНЯЯ?", zh: "聽單字，找出它的最後一個字母。", ja: "単語を聞いて、最後の文字を見つけよう。", vi: "Nghe từ và tìm chữ cái CUỐI CÙNG.", en: "Listen to the word. Which letter comes LAST?" },
+  firstDrag: { ru: "Перетащите солнышко на первую букву слова (или нажмите на солнышко, а потом на букву).", zh: "把太陽拖到單字的第一個字母上（手機可先點太陽，再點字母）。", ja: "太陽を最初の文字へドラッグ（または太陽→文字の順にタップ）。", vi: "Kéo mặt trời vào chữ cái đầu tiên (hoặc chạm mặt trời rồi chạm chữ).", en: "Drag the sun onto the first letter (or tap the sun, then the letter)." },
+  lastDrag:  { ru: "Перетащите луну на последнюю букву слова (или нажмите на луну, а потом на букву).", zh: "把月亮拖到單字的最後一個字母上（手機可先點月亮，再點字母）。", ja: "月を最後の文字へドラッグ（または月→文字の順にタップ）。", vi: "Kéo mặt trăng vào chữ cái cuối cùng (hoặc chạm mặt trăng rồi chạm chữ).", en: "Drag the moon onto the last letter (or tap the moon, then the letter)." },
   tab2:      { ru: "📖 2. Азбука в словах", zh: "字母與例詞", ja: "文字と例語", vi: "Chữ cái và từ ví dụ", en: "Letters with example words" },
   tab3:      { ru: "📚 3. Проверка слов", zh: "單字測驗", ja: "単語クイズ", vi: "Kiểm tra từ vựng", en: "Word quiz" },
   fltAll:    { ru: "Все 33 буквы", zh: "全部 33 個字母", ja: "全33文字", vi: "Tất cả 33 chữ", en: "All 33 letters" },
@@ -276,6 +351,7 @@ function applyUI() {
   renderModePills();
   renderLessonPills();
   renderVocabQuestion(false);
+  if (typeof posGames !== 'undefined') Object.values(posGames).forEach(g => { if (g.cur) g.reveal(); });
 }
 function setExtra(lang) { extraLang = lang; applyUI(); }
 
@@ -340,7 +416,9 @@ function showToast(o) {
 function switchTab(num) {
   document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === num - 1));
   document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === num - 1));
-  if (num === 3 && !currentVocab) nextVocab();
+  if (num === 2) posGames.first.start();
+  if (num === 3) posGames.last.start();
+  if (num === 5 && !currentVocab) nextVocab();
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -558,6 +636,114 @@ function checkVocabAnswer(selected) {
   renderVocabQuestion(false);
 }
 function speakWord() { if (currentVocab) playWordObj(currentVocab); }
+
+/* ================= 1.1 / 1.2. ПЕРВАЯ И ПОСЛЕДНЯЯ БУКВА ================= */
+function plainWord(w) { return w.replace(/́/g, ''); }
+function hlAt(word, idx, cls) {   // выделить букву с номером idx (без учёта знака ударения)
+  const p = plainWord(word);
+  let h = '', k = 0;
+  for (let i = 0; i < word.length; i++) {
+    const c = word[i];
+    if (c === '́') continue;
+    const acc = word[i + 1] === '́' ? '́' : '';
+    const piece = esc(c + acc);
+    h += (k === idx) ? `<span class="${cls}">${piece}</span>` : piece;
+    k++;
+  }
+  return h;
+}
+function makePosGame(key, which, icon, okCls, hlCls) {
+  const g = { started: false, queue: [], cur: null, answered: false, firstTry: true, score: 0, total: 0, selected: false };
+  const $ = id => document.getElementById(id);
+  g.target = w => { const p = plainWord(w.w).toUpperCase(); return which === 'first' ? p[0] : p[p.length - 1]; };
+  g.idx = w => which === 'first' ? 0 : plainWord(w.w).length - 1;
+  g.play = () => { if (g.cur) playWordObj(g.cur); };
+  g.updateScore = () => { $(key + '-score').textContent = `${icon} ${g.score} / ${g.total}`; };
+  g.renderGrid = () => {
+    const grid = $(key + '-grid'); grid.innerHTML = '';
+    ALPHABET.forEach(item => {
+      const cell = document.createElement('div');
+      cell.className = 'drop-cell'; cell.dataset.ch = item.ch;
+      cell.innerHTML = `<span>${item.ch}</span><span class="cell-sub">${item.ch.toLowerCase()}</span>`;
+      cell.addEventListener('click', () => { if (g.selected) g.check(item.ch, cell); else playLetter(item); });
+      grid.appendChild(cell);
+    });
+  };
+  g.reveal = () => {
+    const w = g.cur;
+    $(key + '-reveal').innerHTML = g.answered
+      ? `<span class="ru">${hlAt(w.w, g.idx(w), hlCls)}</span><button class="audio-mini sm" onclick="posGames.${key}.play()">🔊</button><span class="tr">${bi(trObj(w), false)}</span>`
+      : `<span class="pos-wait">? ? ?</span>`;
+  };
+  g.next = (speak) => {
+    if (g.queue.length === 0) {
+      if (g.cur && g.total) showToast(UI.roundDone);
+      g.queue = shuffle([...ALL_WORDS]);
+      if (g.queue.length > 1 && g.queue[g.queue.length - 1] === g.cur) g.queue.unshift(g.queue.pop());
+    }
+    g.cur = g.queue.pop(); g.answered = false; g.firstTry = true; g.setSelected(false);
+    document.querySelectorAll(`#${key}-grid .drop-cell`).forEach(c => c.classList.remove(okCls, 'wrong-flash'));
+    document.querySelectorAll(`#${key}-grid .cell-icon`).forEach(i => i.remove());
+    $(key + '-ball').classList.remove('parked');
+    $(key + '-next').style.display = 'none';
+    g.reveal();
+    if (speak) g.play();
+  };
+  g.start = () => { if (g.started) return; g.started = true; g.renderGrid(); g.updateScore(); g.next(true); };
+  g.setSelected = v => { g.selected = v; $(key + '-ball').classList.toggle('selected', v); };
+  g.check = (ch, cell) => {
+    if (!g.cur || g.answered) return;
+    if (ch === g.target(g.cur)) {
+      g.answered = true; g.total++; if (g.firstTry) g.score++;
+      g.updateScore(); g.setSelected(false);
+      cell.classList.add(okCls);
+      cell.insertAdjacentHTML('beforeend', `<span class="cell-icon">${icon}</span>`);
+      $(key + '-ball').classList.add('parked');
+      showToast(UI.correct); g.reveal(); g.play();
+      $(key + '-next').style.display = 'inline-block';
+    } else {
+      g.firstTry = false;
+      cell.classList.add('wrong-flash'); setTimeout(() => cell.classList.remove('wrong-flash'), 450);
+      showToast(UI.wrong); g.play();
+    }
+  };
+  // перетаскивание мышью и пальцем (Pointer Events); простое нажатие — выбор
+  const ball = $(key + '-ball');
+  let sx = 0, sy = 0, moved = false, down = false, over = null;
+  ball.addEventListener('pointerdown', e => {
+    down = true; moved = false; sx = e.clientX; sy = e.clientY;
+    ball.setPointerCapture(e.pointerId);
+  });
+  ball.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    if (!moved) { moved = true; ball.classList.add('dragging'); g.play(); }
+    ball.style.transform = `translate(${dx}px, ${dy}px) scale(0.85)`;
+    ball.style.visibility = 'hidden';
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    ball.style.visibility = '';
+    const cell = el && el.closest(`#${key}-grid .drop-cell`);
+    if (over && over !== cell) over.classList.remove('drag-over');
+    if (cell) cell.classList.add('drag-over');
+    over = cell;
+  });
+  const end = e => {
+    if (!down) return; down = false;
+    ball.classList.remove('dragging'); ball.style.transform = '';
+    if (over) over.classList.remove('drag-over');
+    if (moved) { if (over) g.check(over.dataset.ch, over); }
+    else { g.setSelected(!g.selected); g.play(); }
+    over = null;
+  };
+  ball.addEventListener('pointerup', end);
+  ball.addEventListener('pointercancel', end);
+  return g;
+}
+const posGames = {
+  first: makePosGame('first', 'first', '☀️', 'target-ok-sun', 'hl-sun'),
+  last:  makePosGame('last',  'last',  '🌙', 'target-ok-moon', 'hl-moon')
+};
 
 applyUI();
 initAlphaGame();
